@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "MiLibreta",
+    "slug": "milibreta",
+    "scheme": "milibreta",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.milibreta.app"
+    },
+    "android": {
+      "package": "com.milibreta.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F2F5F9",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-localization",
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MiLibreta uses the camera to capture photo evidence of debts and payments.",
+          "photosPermission": "MiLibreta accesses your photo library to attach evidence of debts and payments."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "MiLibreta uses Face ID to protect editing and deleting records."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
