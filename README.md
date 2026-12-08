@@ -6,6 +6,20 @@
 
 ---
 
+## Descargar APK para Android
+
+Puedes descargar e instalar **MiLibreta** directamente en tu celular Android desde **GitHub Releases** (Android 7.0+ / API 24+, compatible con dispositivos ARM 64-bit y 32-bit):
+
+* **Descarga directa (APK v1.0.0):** [Descargar MiLibreta-v1.0.0.apk](https://github.com/PeterDMP98/MiLibreta/releases/latest/download/MiLibreta-v1.0.0.apk)
+* **Todas las versiones y notas de lanzamiento:** [Ver GitHub Releases](https://github.com/PeterDMP98/MiLibreta/releases/latest)
+
+### Cómo instalarla en tu celular
+1. Toca el enlace **Descargar MiLibreta-v1.0.0.apk** desde el navegador de tu teléfono Android.
+2. Abre el archivo descargado; si Android lo solicita, activa el permiso **Instalar apps desconocidas** para tu navegador.
+3. Confirma **Instalar** y empieza a usarla al instante en **Modo Local** (sin crear cuenta ni requerir internet).
+
+---
+
 ## Objetivo del Proyecto
 
 Eliminar las pérdidas de dinero, olvidos y discusiones por cuentas mal anotadas en pequeños comercios y préstamos personales, reemplazando el cuaderno físico por una herramienta **tan rápida como anotar en papel**, pero con:
