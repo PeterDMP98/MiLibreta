@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -66,6 +67,7 @@ export default function SettingsScreen() {
   const setBiometricsEnabled = useAppStore((state) => state.setBiometricsEnabled);
 
   const [countryInput, setCountryInput] = useState(defaultCountryCode);
+  const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
   const [storageTab, setStorageTab] = useState<'local' | 'cloud'>(
     syncEnabled ? 'cloud' : 'local',
   );
@@ -347,8 +349,12 @@ export default function SettingsScreen() {
         {/* Storage & Cloud Sync */}
         <GlassCard contentStyle={styles.sectionCard}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>{t('settings.storageSection')}</Text>
-            <SyncStatusBadge />
+            <Text style={[styles.sectionTitle, styles.sectionTitleFlex]}>
+              {t('settings.storageSection')}
+            </Text>
+            <View style={styles.badgeWrapper}>
+              <SyncStatusBadge />
+            </View>
           </View>
 
           <View style={styles.segmentRow}>
@@ -497,41 +503,22 @@ export default function SettingsScreen() {
           )}
         </GlassCard>
 
-        {/* Currency */}
+        {/* Currency (compact selector opening picker modal) */}
         <GlassCard contentStyle={styles.sectionCard}>
           <Text style={styles.sectionTitle}>{t('settings.currencySection')}</Text>
-          <View style={styles.currencyList}>
-            {SUPPORTED_CURRENCIES.map((code) => {
-              const active = currencyCode === code;
-              return (
-                <Pressable
-                  key={code}
-                  onPress={() => void handleCurrencyChange(code)}
-                  style={[styles.currencyRow, active && styles.currencyRowActive]}
-                  accessibilityRole="button"
-                >
-                  <View style={styles.flex}>
-                    <Text
-                      style={[
-                        styles.currencyLabel,
-                        active && styles.currencyLabelActive,
-                      ]}
-                    >
-                      {t(`currencies.${code}`)}
-                    </Text>
-                    <Text style={styles.currencyPreview}>
-                      {formatCents(SAMPLE_CENTS, code)}
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name={active ? 'radio-button-on' : 'radio-button-off'}
-                    size={20}
-                    color={active ? colors.primary : colors.textSecondary}
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
+          <Pressable
+            onPress={() => setCurrencyPickerVisible(true)}
+            style={({ pressed }) => [styles.currencyRow, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <View style={styles.flex}>
+              <Text style={styles.currencyLabel}>{t(`currencies.${currencyCode}`)}</Text>
+              <Text style={styles.currencyPreview}>
+                {formatCents(SAMPLE_CENTS, currencyCode)}
+              </Text>
+            </View>
+            <Ionicons name="chevron-down" size={20} color={colors.textSecondary} />
+          </Pressable>
           <Text style={styles.helperText}>{t('settings.currencyHelper')}</Text>
         </GlassCard>
 
@@ -612,6 +599,72 @@ export default function SettingsScreen() {
         onSuccess={() => void handlePinModalSuccess()}
         onCancel={() => setPinModal((prev) => ({ ...prev, visible: false }))}
       />
+
+      {/* Currency Picker Modal */}
+      <Modal
+        visible={currencyPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCurrencyPickerVisible(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setCurrencyPickerVisible(false)}
+        >
+          <Pressable
+            style={styles.modalCard}
+            onPress={(event) => event.stopPropagation()}
+          >
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>{t('settings.selectCurrencyTitle')}</Text>
+              <Pressable
+                onPress={() => setCurrencyPickerVisible(false)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <Ionicons name="close" size={22} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <View style={styles.currencyList}>
+              {SUPPORTED_CURRENCIES.map((code) => {
+                const active = currencyCode === code;
+                return (
+                  <Pressable
+                    key={code}
+                    onPress={() => {
+                      void handleCurrencyChange(code);
+                      setCurrencyPickerVisible(false);
+                    }}
+                    style={[styles.currencyRow, active && styles.currencyRowActive]}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.flex}>
+                      <Text
+                        style={[
+                          styles.currencyLabel,
+                          active && styles.currencyLabelActive,
+                        ]}
+                      >
+                        {t(`currencies.${code}`)}
+                      </Text>
+                      <Text style={styles.currencyPreview}>
+                        {formatCents(SAMPLE_CENTS, code)}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={active ? 'radio-button-on' : 'radio-button-off'}
+                      size={20}
+                      color={active ? colors.primary : colors.textSecondary}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScreenBackground>
   );
 }
@@ -661,6 +714,30 @@ const styles = StyleSheet.create({
   sectionTitle: {
     ...typography.title,
     color: colors.textPrimary,
+  },
+  sectionTitleFlex: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  badgeWrapper: {
+    flexShrink: 0,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: colors.modalBackdrop,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.screenPadding,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    borderRadius: radii.card,
+    backgroundColor: colors.white,
+    borderWidth: glass.borderWidth,
+    borderColor: colors.glassBorder,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
   segmentRow: {
     flexDirection: 'row',

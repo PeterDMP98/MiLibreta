@@ -9,8 +9,8 @@ Este archivo mantiene la memoria viva del proyecto. **El agente debe leerlo al c
 * **Nombre de la app:** MiLibreta
 * **Fase actual:** Proyecto completado (Fases 0 a 5 — 27 / 27 tareas)
 * **Estado:** Completado y verificado
-* **Última actualización:** 2026-12-08
-* **Siguiente tarea exacta:** Ninguna (listo para pruebas en dispositivo físico con `npx expo start` y configuración opcional de Supabase).
+* **Última actualización:** 2026-12-14
+* **Siguiente tarea exacta:** Opcional: recompilar nueva versión de APK (`v1.0.1`) y actualizar el Release en GitHub.
 
 ---
 
@@ -133,6 +133,19 @@ Este archivo mantiene la memoria viva del proyecto. **El agente debe leerlo al c
   * `npx expo export --platform android`: `1.380` módulos empaquetados en bytecode Hermes (`.hbc`) sin errores.
 * **Bloqueos / Pendientes:** Ninguno.
 * **Punto exacto para retomar:** Todas las fases (`0` a `5`) completadas. Ejecutar `npx expo start` para probar en Android/iOS y, si se desea modo nube, aplicar `supabase/schema.sql` y configurar `.env` a partir de `.env.example`.
+
+### Sesión 7 — Correcciones de UX y Cámara Propia tras Pruebas en Dispositivo (2026-12-14)
+* **Completado:** Aplicación de las 5 mejoras visuales y funcionales detectadas al probar el APK `v1.0.0` en dispositivo Android.
+* **Archivos creados/modificados:** `package.json`, `app.json`, `src/utils/currency.ts`, `src/utils/__tests__/currency.test.ts`, `src/components/DatePickerModal.tsx`, `src/components/CameraCaptureModal.tsx`, `src/components/PhotoEvidencePicker.tsx`, `src/components/QuickDetailChips.tsx`, `src/app/modal/transaction.tsx`, `src/app/settings.tsx`, `src/i18n/locales/es.json`, `src/i18n/locales/en.json`, `DOCS/PROGRESS.md`.
+* **Mejoras aplicadas:**
+  * Selector de fecha reemplazado por calendario visual (`DatePickerModal`) en ES/EN con accesos rápidos *Hoy* / *Ayer* y bloqueo de fechas futuras.
+  * Eliminado el selector duplicado de foto en `modal/transaction.tsx`, conservando únicamente el bloque limpio inferior.
+  * Formateo en vivo con separadores de miles/decimales (`formatEditableAmountInput`) al escribir y editar montos (`100`, `1.000`, `100.000`, `8.000.000`).
+  * Chips rápidos contextuales sin recorte: `Deuda` (*Préstamo, Mercancía, Descuadre, Otro*) y `Abono` (*Efectivo, Transferencia, Abono parcial, Pago total*).
+  * Cámara propia integrada (`CameraCaptureModal` con `expo-camera`) con un único botón de captura y flash, sin abrir ni alterar la cámara del sistema.
+  * Ajustes pulido: badge `Local` sin recortes, mensaje amigable de Plan Negocio en lugar de nombres técnicos de variables `.env`, y selector compacto modal para *Moneda y formato*.
+* **Validación realizada:** `npm run typecheck` (`0` errores), auditoría de paleta cerrada (`0` hex sueltos) y `npm test -- --watchAll=false` (`6 suites, 29 tests pasando`).
+* **Punto exacto para retomar:** Subir los cambios a GitHub y compilar/publicar APK `v1.0.1` en GitHub Releases cuando el usuario lo indique.
 
 ---
 

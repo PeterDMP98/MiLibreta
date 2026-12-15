@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 
+import { DatePickerModal } from '../../components/DatePickerModal';
 import { GlassCard } from '../../components/GlassCard';
 import { PhotoEvidencePicker } from '../../components/PhotoEvidencePicker';
 import { PhotoViewerModal } from '../../components/PhotoViewerModal';
@@ -39,10 +40,11 @@ import { colors, glass, layout, radii, spacing, typography } from '../../theme/t
 import type { DebtorWithBalance, TransactionType } from '../../types/models';
 import {
   centsToEditableString,
+  formatEditableAmountInput,
   getCurrencyConfig,
   parseDisplayAmountToCents,
 } from '../../utils/currency';
-import { formatRelativeDate, isFutureDay, shiftIsoByDays } from '../../utils/date';
+import { formatRelativeDate } from '../../utils/date';
 import { extractDigits, normalizeForSearch } from '../../utils/text';
 
 export default function QuickTransactionModal() {
@@ -83,6 +85,8 @@ export default function QuickTransactionModal() {
   const [amountText, setAmountText] = useState('');
   const [detail, setDetail] = useState('');
   const [occurredAt, setOccurredAt] = useState(() => new Date().toISOString());
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+
   const [photoLocalUri, setPhotoLocalUri] = useState<string | null>(null);
   const [originalPhotoLocalUri, setOriginalPhotoLocalUri] = useState<string | null>(null);
   const [viewerUri, setViewerUri] = useState<string | null>(null);
@@ -170,9 +174,6 @@ export default function QuickTransactionModal() {
     });
   }, [allDebtors, pickerSearch]);
 
-  const nextDayCandidate = shiftIsoByDays(occurredAt, 1);
-  const canStepForward = !isFutureDay(nextDayCandidate);
-
   const formattedDate = formatRelativeDate(occurredAt, language, {
     today: t('common.today'),
     yesterday: t('common.yesterday'),
@@ -208,6 +209,13 @@ export default function QuickTransactionModal() {
       deleteLocalPhoto(photoLocalUri);
     }
     setPhotoLocalUri(nextRelativePath);
+  };
+
+  const handleAmountChange = (raw: string) => {
+    setAmountText(formatEditableAmountInput(raw, currencyCode));
+    if (validationError) {
+      setValidationError(null);
+    }
   };
 
   const handleSave = async () => {
@@ -386,7 +394,7 @@ export default function QuickTransactionModal() {
               </Pressable>
             </View>
 
-            {/* Centered Large Numeric Amount */}
+            {/* Centered Large Numeric Amount (formatted live with thousands/decimal separators) */}
             <GlassCard contentStyle={styles.amountCard}>
               <Text style={styles.amountLabel}>{t('transaction.amountLabel')}</Text>
               <View style={styles.amountRow}>
@@ -396,12 +404,7 @@ export default function QuickTransactionModal() {
                 <TextInput
                   ref={amountInputRef}
                   value={amountText}
-                  onChangeText={(value) => {
-                    setAmountText(value);
-                    if (validationError) {
-                      setValidationError(null);
-                    }
-                  }}
+                  onChangeText={handleAmountChange}
                   placeholder={t('transaction.amountPlaceholder')}
                   placeholderTextColor={colors.textSecondary}
                   keyboardType={
@@ -411,20 +414,12 @@ export default function QuickTransactionModal() {
                   returnKeyType="next"
                 />
               </View>
-              {/* Photo Evidence Picker */}
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>{t('photo.addEvidence')}</Text>
-                <PhotoEvidencePicker
-                  photoRelativePath={photoLocalUri}
-                  onChangePhoto={handlePhotoChange}
-                  onPreviewPress={(resolvedUri) => setViewerUri(resolvedUri)}
-                />
-              </View>
             </GlassCard>
 
-            {/* Quick Chips + Free Detail + Optional Date */}
+            {/* Contextual Quick Chips + Free Detail + Visual Calendar Date + Single Photo Picker */}
             <GlassCard contentStyle={styles.detailsCard}>
               <QuickDetailChips
+                type={type}
                 selectedDetail={detail}
                 onSelect={(chipText) => {
                   setDetail(chipText);
@@ -444,7 +439,11 @@ export default function QuickTransactionModal() {
                       setValidationError(null);
                     }
                   }}
-                  placeholder={t('transaction.detailPlaceholder')}
+                  placeholder={
+                    type === 'payment'
+                      ? t('transaction.paymentDetailPlaceholder')
+                      : t('transaction.detailPlaceholder')
+                  }
                   placeholderTextColor={colors.textSecondary}
                   style={styles.detailInput}
                   autoCapitalize="sentences"
@@ -452,60 +451,29 @@ export default function QuickTransactionModal() {
                 />
               </View>
 
-              {/* Compact Date Adjuster (occurred_at) */}
-              <View style={styles.dateRow}>
-                <View style={styles.dateLabelGroup}>
+              {/* Tappable Date Field -> Visual Calendar Modal */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>{t('transaction.dateLabel')}</Text>
+                <Pressable
+                  onPress={() => setDatePickerVisible(true)}
+                  style={({ pressed }) => [
+                    styles.datePickerButton,
+                    pressed && styles.pressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('transaction.datePickerTitle')}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+                  <Text style={styles.datePickerValue}>{formattedDate}</Text>
                   <Ionicons
-                    name="calendar-outline"
-                    size={16}
+                    name="chevron-down"
+                    size={18}
                     color={colors.textSecondary}
                   />
-                  <Text style={styles.label}>{t('transaction.dateLabel')}</Text>
-                </View>
-
-                <View style={styles.dateStepper}>
-                  <Pressable
-                    onPress={() => setOccurredAt((prev) => shiftIsoByDays(prev, -1))}
-                    style={({ pressed }) => [
-                      styles.dateStepButton,
-                      pressed && styles.pressed,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('transaction.datePrevDay')}
-                  >
-                    <Ionicons
-                      name="chevron-back"
-                      size={18}
-                      color={colors.textPrimary}
-                    />
-                  </Pressable>
-
-                  <Text style={styles.dateValue}>{formattedDate}</Text>
-
-                  <Pressable
-                    onPress={() => {
-                      if (canStepForward) {
-                        setOccurredAt(nextDayCandidate);
-                      }
-                    }}
-                    disabled={!canStepForward}
-                    style={({ pressed }) => [
-                      styles.dateStepButton,
-                      !canStepForward && styles.disabledStep,
-                      pressed && styles.pressed,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('transaction.dateNextDay')}
-                  >
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color={canStepForward ? colors.textPrimary : colors.textSecondary}
-                    />
-                  </Pressable>
-                </View>
+                </Pressable>
               </View>
-              {/* Photo Evidence Picker */}
+
+              {/* Single Photo Evidence Picker */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>{t('photo.addEvidence')}</Text>
                 <PhotoEvidencePicker
@@ -614,6 +582,15 @@ export default function QuickTransactionModal() {
           </View>
         </View>
       </Modal>
+
+      <DatePickerModal
+        visible={datePickerVisible}
+        valueIso={occurredAt}
+        language={language}
+        onSelect={setOccurredAt}
+        onClose={() => setDatePickerVisible(false)}
+      />
+
       <PhotoViewerModal
         uri={viewerUri}
         caption={detail || undefined}
@@ -750,7 +727,7 @@ const styles = StyleSheet.create({
     ...typography.balanceHero,
     fontVariant: [...typography.tabularVariant],
     minWidth: 120,
-    maxWidth: '80%',
+    maxWidth: '82%',
     textAlign: 'center',
     paddingVertical: 4,
   },
@@ -767,40 +744,21 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
   },
-  dateRow: {
+  datePickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.sm,
-  },
-  dateLabelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dateStepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dateStepButton: {
-    width: 36,
-    height: 36,
-    borderRadius: radii.pill,
+    minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.control,
     backgroundColor: colors.white,
     borderWidth: glass.borderWidth,
     borderColor: colors.glassBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  disabledStep: {
-    opacity: 0.4,
-  },
-  dateValue: {
-    ...typography.captionStrong,
+  datePickerValue: {
+    flex: 1,
+    ...typography.bodyStrong,
     color: colors.textPrimary,
-    minWidth: 76,
-    textAlign: 'center',
   },
   errorBanner: {
     ...typography.captionStrong,

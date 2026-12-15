@@ -1,6 +1,7 @@
 import {
   centsToEditableString,
   formatCents,
+  formatEditableAmountInput,
   parseDisplayAmountToCents,
 } from '../currency';
 
@@ -9,6 +10,7 @@ describe('currency utilities (centésimas x 100)', () => {
     it('parses COP whole amounts with or without thousands separators', () => {
       expect(parseDisplayAmountToCents('15000', 'COP')).toBe(1500000);
       expect(parseDisplayAmountToCents('15.000', 'COP')).toBe(1500000);
+      expect(parseDisplayAmountToCents('8.000.000', 'COP')).toBe(800000000);
       expect(parseDisplayAmountToCents('$ 1.250.500', 'COP')).toBe(125050000);
     });
 
@@ -25,6 +27,25 @@ describe('currency utilities (centésimas x 100)', () => {
       expect(parseDisplayAmountToCents('0', 'COP')).toBeNull();
       expect(parseDisplayAmountToCents('0.00', 'USD')).toBeNull();
       expect(parseDisplayAmountToCents('abc', 'USD')).toBeNull();
+    });
+  });
+
+  describe('formatEditableAmountInput', () => {
+    it('formats COP live with dot thousands separators', () => {
+      expect(formatEditableAmountInput('100', 'COP')).toBe('100');
+      expect(formatEditableAmountInput('1000', 'COP')).toBe('1.000');
+      expect(formatEditableAmountInput('100000', 'COP')).toBe('100.000');
+      expect(formatEditableAmountInput('8000000', 'COP')).toBe('8.000.000');
+      expect(formatEditableAmountInput('8.000.000', 'COP')).toBe('8.000.000');
+      expect(formatEditableAmountInput('', 'COP')).toBe('');
+    });
+
+    it('formats USD and EUR live preserving decimals', () => {
+      expect(formatEditableAmountInput('1000', 'USD')).toBe('1,000');
+      expect(formatEditableAmountInput('1000.', 'USD')).toBe('1,000.');
+      expect(formatEditableAmountInput('1000.5', 'USD')).toBe('1,000.5');
+      expect(formatEditableAmountInput('1000.50', 'USD')).toBe('1,000.50');
+      expect(formatEditableAmountInput('1250,75', 'EUR')).toBe('1.250,75');
     });
   });
 
@@ -45,10 +66,11 @@ describe('currency utilities (centésimas x 100)', () => {
   });
 
   describe('centsToEditableString', () => {
-    it('returns plain editable string for input fields', () => {
-      expect(centsToEditableString(1500000, 'COP')).toBe('15000');
-      expect(centsToEditableString(1250, 'USD')).toBe('12.50');
-      expect(centsToEditableString(1200, 'USD')).toBe('12');
+    it('returns formatted editable string with thousands separators for input fields', () => {
+      expect(centsToEditableString(1500000, 'COP')).toBe('15.000');
+      expect(centsToEditableString(800000000, 'COP')).toBe('8.000.000');
+      expect(centsToEditableString(125075, 'USD')).toBe('1,250.75');
+      expect(centsToEditableString(120000, 'USD')).toBe('1,200');
     });
   });
 });

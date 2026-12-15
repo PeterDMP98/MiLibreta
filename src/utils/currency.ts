@@ -99,6 +99,70 @@ export function formatCents(
 }
 
 /**
+ * Formats a monetary text input live as the user types, adding thousands separators
+ * (e.g. COP: "100" -> "100", "1000" -> "1.000", "8000000" -> "8.000.000";
+ * USD: "1250.5" -> "1,250.5", "1250.50" -> "1,250.50").
+ */
+export function formatEditableAmountInput(
+  rawInput: string,
+  currencyCode: CurrencyCode,
+): string {
+  const config = getCurrencyConfig(currencyCode);
+
+  if (config.decimals === 0) {
+    const digitsOnly = rawInput.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+    if (!digitsOnly) {
+      return '';
+    }
+    const capped = digitsOnly.slice(0, 12);
+    return addThousandsSeparator(capped, config.thousandsSeparator);
+  }
+
+  // For 2-decimal currencies, recognize the currency's decimal separator (or the alternative
+  // if the user types `.` or `,` for decimals when no thousands separator ambiguity exists).
+  const cleaned = rawInput.replace(/[^\d.,]/g, '');
+  if (!cleaned) {
+    return '';
+  }
+
+  // Determine whether the user typed a decimal separator at the end or with <= 2 fractional digits
+  const decSep = config.decimalSeparator;
+  const altSep = decSep === '.' ? ',' : '.';
+
+  let sepIndex = cleaned.lastIndexOf(decSep);
+  if (sepIndex === -1) {
+    const altIndex = cleaned.lastIndexOf(altSep);
+    if (altIndex !== -1) {
+      const afterAlt = cleaned.slice(altIndex + 1);
+      // Treat alternate separator as decimal only when user is actively typing decimals (0..2 digits after it)
+      // and it's not an already-formatted thousands group of 3 digits.
+      if (afterAlt.length <= 2) {
+        sepIndex = altIndex;
+      }
+    }
+  }
+
+  if (sepIndex !== -1) {
+    const rawWhole = cleaned
+      .slice(0, sepIndex)
+      .replace(/[^\d]/g, '')
+      .replace(/^0+(?=\d)/, '')
+      .slice(0, 10);
+    const rawFrac = cleaned.slice(sepIndex + 1).replace(/[^\d]/g, '').slice(0, 2);
+    const formattedWhole = rawWhole
+      ? addThousandsSeparator(rawWhole, config.thousandsSeparator)
+      : '0';
+    return `${formattedWhole}${decSep}${rawFrac}`;
+  }
+
+  const digitsOnly = cleaned.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
+  if (!digitsOnly) {
+    return '';
+  }
+  return addThousandsSeparator(digitsOnly, config.thousandsSeparator);
+}
+
+/**
  * Parses a user-entered monetary string into a positive integer in centésimas (value * 100).
  * Returns `null` if the input is empty, invalid, or <= 0.
  *
@@ -146,7 +210,6 @@ export function parseDisplayAmountToCents(
   if (lastSepIndex !== -1) {
     const afterSep = cleaned.slice(lastSepIndex + 1);
     const beforeSep = cleaned.slice(0, lastSepIndex);
-    // Treat the separator as decimal if there are 1 or 2 digits after it (or if it is the only separator and <= 2 digits).
     if (afterSep.length > 0 && afterSep.length <= 2) {
       wholeStr = beforeSep.replace(/[^\d]/g, '');
       fracStr = afterSep.replace(/[^\d]/g, '');
@@ -154,7 +217,6 @@ export function parseDisplayAmountToCents(
       wholeStr = beforeSep.replace(/[^\d]/g, '');
       fracStr = '00';
     } else {
-      // More than 2 digits after separator -> thousands separator (e.g. "1,500")
       wholeStr = cleaned.replace(/[^\d]/g, '');
       fracStr = '';
     }
@@ -179,21 +241,19 @@ export function parseDisplayAmountToCents(
 }
 
 /**
- * Converts stored integer centésimas into a plain editable string for text inputs.
+ * Converts stored integer centésimas into a formatted editable string for text inputs
+ * (with thousands separators so amounts like 8.000.000 remain immediately legible).
  */
 export function centsToEditableString(cents: number, currencyCode: CurrencyCode): string {
   const config = getCurrencyConfig(currencyCode);
   const absCents = Math.abs(Math.trunc(cents));
   const wholePart = Math.floor(absCents / 100);
   const fractionalPart = absCents % 100;
+  const formattedWhole = addThousandsSeparator(String(wholePart), config.thousandsSeparator);
 
-  if (config.decimals === 0) {
-    return String(wholePart);
+  if (config.decimals === 0 || fractionalPart === 0) {
+    return formattedWhole;
   }
 
-  if (fractionalPart === 0) {
-    return String(wholePart);
-  }
-
-  return `${wholePart}${config.decimalSeparator}${String(fractionalPart).padStart(2, '0')}`;
+  return `${formattedWhole}${config.decimalSeparator}${String(fractionalPart).padStart(2, '0')}`;
 }

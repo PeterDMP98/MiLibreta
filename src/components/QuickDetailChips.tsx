@@ -1,30 +1,42 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../theme/tokens';
+import type { TransactionType } from '../types/models';
 
-const QUICK_CHIP_KEYS = [
+const DEBT_CHIP_KEYS = [
   'transaction.quickChips.loan',
   'transaction.quickChips.merchandise',
   'transaction.quickChips.shortage',
   'transaction.quickChips.other',
 ] as const;
 
+const PAYMENT_CHIP_KEYS = [
+  'transaction.paymentQuickChips.cash',
+  'transaction.paymentQuickChips.transfer',
+  'transaction.paymentQuickChips.partial',
+  'transaction.paymentQuickChips.full',
+] as const;
+
 export interface QuickDetailChipsProps {
+  type: TransactionType;
   selectedDetail: string;
   onSelect: (label: string) => void;
 }
 
-export function QuickDetailChips({ selectedDetail, onSelect }: QuickDetailChipsProps) {
+export function QuickDetailChips({
+  type,
+  selectedDetail,
+  onSelect,
+}: QuickDetailChipsProps) {
   const { t } = useTranslation();
+  const keys = type === 'payment' ? PAYMENT_CHIP_KEYS : DEBT_CHIP_KEYS;
+  const activeBg = type === 'payment' ? colors.paymentSoft : colors.primarySoft;
+  const activeColor = type === 'payment' ? colors.payment : colors.primary;
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-    >
-      {QUICK_CHIP_KEYS.map((key) => {
+    <View style={styles.container}>
+      {keys.map((key) => {
         const label = t(key);
         const isSelected = selectedDetail.trim().toLowerCase() === label.toLowerCase();
 
@@ -32,42 +44,38 @@ export function QuickDetailChips({ selectedDetail, onSelect }: QuickDetailChipsP
           <Pressable
             key={key}
             onPress={() => onSelect(label)}
-            style={[styles.chip, isSelected && styles.chipSelected]}
+            style={[
+              styles.chip,
+              isSelected && { backgroundColor: activeBg, borderColor: activeColor },
+            ]}
             accessibilityRole="button"
           >
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+            <Text style={[styles.chipText, isSelected && { color: activeColor }]}>
               {label}
             </Text>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
-    paddingVertical: 2,
   },
   chip: {
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs + 2,
     borderRadius: radii.pill,
-    backgroundColor: colors.glassAndroid,
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.glassBorder,
-  },
-  chipSelected: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
   },
   chipText: {
     ...typography.captionStrong,
     color: colors.textSecondary,
-  },
-  chipTextSelected: {
-    color: colors.primary,
   },
 });

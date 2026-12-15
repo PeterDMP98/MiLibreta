@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Camera } from 'expo-camera';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,11 +13,11 @@ import {
 } from 'react-native';
 
 import {
-  capturePhotoFromCamera,
   pickPhotoFromGallery,
   resolveLocalPhotoUri,
 } from '../services/photoService';
 import { colors, glass, layout, radii, spacing, typography } from '../theme/tokens';
+import { CameraCaptureModal } from './CameraCaptureModal';
 
 export interface PhotoEvidencePickerProps {
   /** Stored relative path (e.g. `evidence/<id>.jpg`) or null. */
@@ -32,24 +33,20 @@ export function PhotoEvidencePicker({
 }: PhotoEvidencePickerProps) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [cameraVisible, setCameraVisible] = useState(false);
 
   const resolvedUri = resolveLocalPhotoUri(photoRelativePath);
 
-  const handleCamera = async () => {
-    setBusy(true);
+  const handleOpenCamera = async () => {
     try {
-      const result = await capturePhotoFromCamera();
-      if (result.status === 'permission_denied') {
+      const permission = await Camera.requestCameraPermissionsAsync();
+      if (!permission.granted) {
         Alert.alert(t('photo.permissionDeniedTitle'), t('photo.cameraPermissionDenied'));
         return;
       }
-      if (result.status === 'ok') {
-        onChangePhoto(result.relativePath);
-      }
+      setCameraVisible(true);
     } catch {
       Alert.alert(t('common.appName'), t('errors.generic'));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -71,71 +68,80 @@ export function PhotoEvidencePicker({
     }
   };
 
-  if (busy) {
-    return (
-      <View style={styles.loadingBox}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={styles.loadingText}>{t('common.loading')}</Text>
-      </View>
-    );
-  }
-
-  if (resolvedUri) {
-    return (
-      <View style={styles.previewContainer}>
-        <Pressable
-          onPress={() => onPreviewPress?.(resolvedUri)}
-          style={({ pressed }) => [styles.thumbnailWrapper, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={t('photo.viewerTitle')}
-        >
-          <Image source={{ uri: resolvedUri }} style={styles.thumbnail} resizeMode="cover" />
-        </Pressable>
-
-        <View style={styles.previewActions}>
+  return (
+    <>
+      {busy ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
+        </View>
+      ) : resolvedUri ? (
+        <View style={styles.previewContainer}>
           <Pressable
-            onPress={() => void handleCamera()}
-            style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
+            onPress={() => onPreviewPress?.(resolvedUri)}
+            style={({ pressed }) => [styles.thumbnailWrapper, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={t('photo.viewerTitle')}
+          >
+            <Image
+              source={{ uri: resolvedUri }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+          </Pressable>
+
+          <View style={styles.previewActions}>
+            <Pressable
+              onPress={() => void handleOpenCamera()}
+              style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="camera-outline" size={18} color={colors.primary} />
+              <Text style={styles.secondaryActionText}>{t('photo.retake')}</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => onChangePhoto(null)}
+              style={({ pressed }) => [styles.removeAction, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="trash-outline" size={18} color={colors.debt} />
+              <Text style={styles.removeActionText}>{t('photo.remove')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.pickerRow}>
+          <Pressable
+            onPress={() => void handleOpenCamera()}
+            style={({ pressed }) => [styles.cameraButton, pressed && styles.pressed]}
             accessibilityRole="button"
           >
-            <Ionicons name="camera-outline" size={18} color={colors.primary} />
-            <Text style={styles.secondaryActionText}>{t('photo.retake')}</Text>
+            <Ionicons name="camera-outline" size={20} color={colors.primary} />
+            <Text style={styles.cameraButtonText}>{t('photo.takePhoto')}</Text>
           </Pressable>
 
           <Pressable
-            onPress={() => onChangePhoto(null)}
-            style={({ pressed }) => [styles.removeAction, pressed && styles.pressed]}
+            onPress={() => void handleGallery()}
+            style={({ pressed }) => [styles.galleryButton, pressed && styles.pressed]}
             accessibilityRole="button"
+            accessibilityLabel={t('photo.chooseGallery')}
           >
-            <Ionicons name="trash-outline" size={18} color={colors.debt} />
-            <Text style={styles.removeActionText}>{t('photo.remove')}</Text>
+            <Ionicons name="images-outline" size={20} color={colors.textSecondary} />
+            <Text style={styles.galleryButtonText}>{t('photo.chooseGallery')}</Text>
           </Pressable>
         </View>
-      </View>
-    );
-  }
+      )}
 
-  return (
-    <View style={styles.pickerRow}>
-      <Pressable
-        onPress={() => void handleCamera()}
-        style={({ pressed }) => [styles.cameraButton, pressed && styles.pressed]}
-        accessibilityRole="button"
-      >
-        <Ionicons name="camera-outline" size={20} color={colors.primary} />
-        <Text style={styles.cameraButtonText}>{t('photo.takePhoto')}</Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => void handleGallery()}
-        style={({ pressed }) => [styles.galleryButton, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={t('photo.chooseGallery')}
-      >
-        <Ionicons name="images-outline" size={20} color={colors.textSecondary} />
-        <Text style={styles.galleryButtonText}>{t('photo.chooseGallery')}</Text>
-      </Pressable>
-    </View>
+      <CameraCaptureModal
+        visible={cameraVisible}
+        onCaptured={(relativePath) => {
+          setCameraVisible(false);
+          onChangePhoto(relativePath);
+        }}
+        onClose={() => setCameraVisible(false)}
+      />
+    </>
   );
 }
 
@@ -160,7 +166,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cameraButton: {
-    flex: 1.3,
+    flex: 1.2,
     minHeight: layout.minTouchTarget,
     flexDirection: 'row',
     alignItems: 'center',

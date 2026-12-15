@@ -3,7 +3,7 @@
     "name": "MiLibreta",
     "slug": "milibreta",
     "scheme": "milibreta",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.milibreta.app",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#F2F5F9",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -35,6 +36,13 @@
         {
           "cameraPermission": "MiLibreta uses the camera to capture photo evidence of debts and payments.",
           "photosPermission": "MiLibreta accesses your photo library to attach evidence of debts and payments."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MiLibreta uses the camera to capture photo evidence of debts and payments.",
+          "recordAudioAndroid": false
         }
       ],
       "expo-secure-store",
